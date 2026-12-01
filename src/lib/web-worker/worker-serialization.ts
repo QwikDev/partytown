@@ -372,4 +372,3 @@ const Attr = class {
     return 2;
   }
 };
-
