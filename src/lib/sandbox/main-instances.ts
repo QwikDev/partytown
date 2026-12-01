@@ -1,4 +1,11 @@
-import { CreatedKey, InstanceIdKey, instances, winCtxs, windowIds } from './main-constants';
+import {
+  CreatedKey,
+  InstanceIdKey,
+  instances,
+  SeenConnectedKey,
+  winCtxs,
+  windowIds,
+} from './main-constants';
 import { type InstanceId, type MainWindowContext, WinDocId, type WinId } from '../types';
 import { EMPTY_ARRAY, randomId } from '../utils';
 
@@ -19,7 +26,8 @@ export const getInstance = <T = any>(
   instanceId: InstanceId,
   win?: MainWindowContext,
   doc?: Document,
-  docId?: string
+  docId?: string,
+  instance?: any
 ): T | undefined => {
   if ((win = winCtxs[winId]) && win.$window$) {
     if (winId === instanceId) {
@@ -42,7 +50,11 @@ export const getInstance = <T = any>(
     }
   }
 
-  return instances.get(instanceId);
+  // a node used while attached can be evicted once removed, even between two cleanups
+  if ((instance = instances.get(instanceId))?.isConnected) {
+    instance[SeenConnectedKey] = true;
+  }
+  return instance;
 };
 
 export const setInstanceId = (instance: any, instanceId: InstanceId, now?: number) => {
@@ -53,8 +65,12 @@ export const setInstanceId = (instance: any, instanceId: InstanceId, now?: numbe
 
     if (now > lastCleanup + 5000) {
       instances.forEach((storedInstance: any, instanceId) => {
-        if (storedInstance[CreatedKey] < lastCleanup) {
-          if (storedInstance.nodeType && !storedInstance.isConnected) {
+        if (storedInstance.nodeType) {
+          // only evict nodes that were attached and then removed: a never-attached node
+          // (e.g. an <a> used to parse urls) may still be in use by the worker
+          if (storedInstance.isConnected) {
+            storedInstance[SeenConnectedKey] = true;
+          } else if (storedInstance[CreatedKey] < lastCleanup && storedInstance[SeenConnectedKey]) {
             instances.delete(instanceId);
           }
         }
