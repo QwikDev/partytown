@@ -1,5 +1,13 @@
 # @qwik.dev/partytown
 
+## 1.0.6
+
+### Patch Changes
+
+- 🐞🩹 keep never-attached nodes in the main thread registry so the worker can still use them (by [@gioboa](https://github.com/gioboa) in [#811](https://github.com/QwikDev/partytown/pull/811))
+
+- 🐞🩹 serialize TrustedScript and TrustedScriptURL values as strings for the main thread (by [@gioboa](https://github.com/gioboa) in [#808](https://github.com/QwikDev/partytown/pull/808))
+
 ## 1.0.5
 
 ### Patch Changes
