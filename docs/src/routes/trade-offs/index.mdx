@@ -52,6 +52,8 @@ Handlers that third-party scripts add for page exit events, such as `pagehide`, 
 
 The main thread only forwards the event to the web worker and returns right away, so the browser goes on to unload the page. The web worker belongs to the page and is terminated with it, often before the handler has run. Even when the handler does start, any DOM read it makes (such as `document.cookie` or `document.hasFocus()`) needs an answer from the main thread, which is no longer available. The main thread cannot wait for the web worker either, since browsers block synchronous requests during page dismissal.
 
+A page that is hidden without unloading (tab switch, minimized window, switching apps on mobile) is affected too, because browsers can freeze a hidden page, which suspends both the main thread and the web worker. Each DOM read in the handler is a round trip to the main thread, and if the page is frozen in the meantime the handler stays suspended half way through. Even a handler that makes no DOM reads starts a few milliseconds later than it would on the main thread, and can lose to a freeze that follows the event immediately. Scripts that send batched events from such a handler then send the batch late, when the page is resumed, or never, if the browser discards the page or the user closes it while frozen.
+
 For example, the automatic Google Analytics 4 `user_engagement` event, which reports the remaining engagement time when the user leaves the page, is not sent when GA4 runs in Partytown. Events sent while the page is open, such as `page_view`, are not affected. If exit tracking is important, load that script on the main thread instead.
 
 ## Service Worker
