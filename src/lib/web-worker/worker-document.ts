@@ -275,6 +275,10 @@ export const patchDocument = (
     visibilityState: {
       get: () => env.$visibilityState$ || 'visible',
     },
+
+    hidden: {
+      get: () => env.$visibilityState$ === 'hidden',
+    },
   };
 
   definePrototypePropertyDescriptor(WorkerDocument, DocumentDescriptorMap);
