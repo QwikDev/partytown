@@ -403,7 +403,10 @@ export const createWindow = (
               // This is used by the 'in' operator (e.g., "propertyName" in window)
               // When strictProxyHas is enabled, use accurate Reflect.has() behavior
               // Otherwise, always return true for backwards compatibility
-              webWorkerCtx.$config$.strictProxyHas ? Reflect.has(target, prop) : true,
+              // 'webkit' is always accurate: gtag does `'webkit' in window && window.webkit.messageHandlers` (#812)
+              webWorkerCtx.$config$.strictProxyHas || prop === 'webkit'
+                ? Reflect.has(target, prop)
+                : true,
           }) as any,
           $document$: $createNode$(NodeName.Document, $winId$ + '.' + WinDocId.document) as any,
           $documentElement$: $createNode$(

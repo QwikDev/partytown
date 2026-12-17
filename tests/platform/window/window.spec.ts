@@ -203,6 +203,9 @@ const testPage = async (page: Page) => {
 
   const testDocumentScripts = page.locator('#testDocumentScripts');
   await expect(testDocumentScripts).toHaveText('scripts.length: number');
+
+  const testWebkitInWindow = page.locator('#testWebkitInWindow');
+  await expect(testWebkitInWindow).toHaveText('false false true');
 };
 
 test('window', async ({ page }) => {

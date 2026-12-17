@@ -854,6 +854,26 @@
         </script>
       </li>
 
+      <li>
+        <strong>'webkit' in window</strong>
+        <code id="testWebkitInWindow"></code>
+        <script type="text/partytown">
+          (function () {
+            const elm = document.getElementById('testWebkitInWindow');
+            try {
+              elm.textContent =
+                ('webkit' in window) +
+                ' ' +
+                !!('webkit' in window && window.webkit.messageHandlers) +
+                ' ' +
+                ('someUnknownGlobal' in window);
+            } catch (e) {
+              elm.textContent = e.toString();
+            }
+          })();
+        </script>
+      </li>
+
       <script type="text/partytown">
         (function () {
           document.body.classList.add('completed');
