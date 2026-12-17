@@ -1,5 +1,15 @@
 # @qwik.dev/partytown
 
+## 1.0.7
+
+### Patch Changes
+
+- 🐞🩹 answer `document.hidden` in the worker from the visibility state it already holds, removing a blocking main-thread round trip in `visibilitychange` handlers (e.g. gtag.js) (by [@gioboa](https://github.com/gioboa) in [#816](https://github.com/QwikDev/partytown/pull/816))
+
+- 🐞🩹 `'webkit' in window` no longer reports `true` in the worker when `window.webkit` is undefined, which made gtag.js throw and drop GA4 page_view events (by [@gioboa](https://github.com/gioboa) in [#815](https://github.com/QwikDev/partytown/pull/815))
+
+- 🐞🩹 worker `location` now mirrors the main thread document URL instead of `document.baseURI`, so pages with a `<base>` element report the correct location (relative URLs still resolve against the base URL) (by [@gioboa](https://github.com/gioboa) in [#817](https://github.com/QwikDev/partytown/pull/817))
+
 ## 1.0.6
 
 ### Patch Changes
