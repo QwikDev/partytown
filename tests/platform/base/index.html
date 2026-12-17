@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Partytown Test Page" />
+    <title>Base</title>
+    <base href="/tests/platform/fetch/" />
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif,
+          Apple Color Emoji, Segoe UI Emoji;
+        font-size: 12px;
+      }
+      h1 {
+        margin: 0 0 15px 0;
+      }
+      ul {
+        list-style-type: none;
+        margin: 0;
+        padding: 0;
+      }
+      a {
+        display: block;
+        padding: 16px 8px;
+      }
+      a:link,
+      a:visited {
+        text-decoration: none;
+        color: blue;
+      }
+      a:hover {
+        background-color: #eee;
+      }
+      li {
+        display: flex;
+        margin: 15px 0;
+      }
+      li strong,
+      li code,
+      li button {
+        white-space: nowrap;
+        flex: 1;
+        margin: 0 5px;
+      }
+    </style>
+    <script>
+      partytown = {
+        logCalls: true,
+        logGetters: true,
+        logSetters: true,
+        logStackTraces: false,
+        logScriptExecution: true,
+      };
+    </script>
+    <script src="/~partytown/debug/partytown.js"></script>
+  </head>
+  <body>
+    <h1>Base</h1>
+    <ul>
+      <li>
+        <strong>location.href</strong>
+        <code id="testLocation"></code>
+        <script type="text/partytown">
+          (function () {
+            const elm = document.getElementById('testLocation');
+            elm.textContent = location.href;
+          })();
+        </script>
+      </li>
+
+      <li>
+        <strong>document.baseURI</strong>
+        <code id="testBaseURI"></code>
+        <script type="text/partytown">
+          (function () {
+            const elm = document.getElementById('testBaseURI');
+            elm.textContent = document.baseURI;
+          })();
+        </script>
+      </li>
+
+      <li>
+        <strong>relative a.href</strong>
+        <code id="testAnchor"></code>
+        <script type="text/partytown">
+          (function () {
+            const a = document.createElement('a');
+            a.href = 'rel';
+            const elm = document.getElementById('testAnchor');
+            elm.textContent = a.href;
+          })();
+        </script>
+      </li>
+
+      <li>
+        <strong>relative fetch()</strong>
+        <code id="testFetch"></code>
+        <script type="text/partytown">
+          (function () {
+            const elm = document.getElementById('testFetch');
+            fetch('data.json')
+              .then((rsp) => {
+                elm.textContent = rsp.url;
+                elm.className = 'testFetch';
+              })
+              .catch((e) => {
+                elm.textContent = String(e);
+                elm.className = 'testFetch';
+              });
+          })();
+        </script>
+      </li>
+
+      <li>
+        <strong>pushState</strong>
+        <button id="buttonPushState">pushState</button>
+        <code id="testPushState"></code>
+        <script type="text/javascript">
+          (function () {
+            const buttonPushState = document.getElementById('buttonPushState');
+            buttonPushState.addEventListener('click', () => {
+              history.pushState({}, '', '/tests/platform/base/pushed?a=1');
+            });
+          })();
+        </script>
+        <script type="text/partytown">
+          (function () {
+            const buttonPushState = document.getElementById('buttonPushState');
+            buttonPushState.addEventListener('click', () => {
+              const elm = document.getElementById('testPushState');
+              elm.textContent = location.href;
+            });
+          })();
+        </script>
+      </li>
+
+      <li>
+        <strong>replaceState</strong>
+        <button id="buttonReplaceState">replaceState</button>
+        <code id="testReplaceState"></code>
+        <script type="text/javascript">
+          (function () {
+            const buttonReplaceState = document.getElementById('buttonReplaceState');
+            buttonReplaceState.addEventListener('click', () => {
+              history.replaceState({}, '', '/tests/platform/base/replaced');
+            });
+          })();
+        </script>
+        <script type="text/partytown">
+          (function () {
+            const buttonReplaceState = document.getElementById('buttonReplaceState');
+            buttonReplaceState.addEventListener('click', () => {
+              const elm = document.getElementById('testReplaceState');
+              elm.textContent = location.href;
+            });
+          })();
+        </script>
+      </li>
+
+      <li>
+        <strong>hashchange</strong>
+        <button id="buttonHash">hash</button>
+        <code id="testHash"></code>
+        <script type="text/javascript">
+          (function () {
+            const buttonHash = document.getElementById('buttonHash');
+            buttonHash.addEventListener('click', () => {
+              location.hash = 'mph88';
+            });
+          })();
+        </script>
+        <script type="text/partytown">
+          (function () {
+            window.addEventListener('hashchange', () => {
+              const elm = document.getElementById('testHash');
+              elm.textContent = location.href;
+            });
+          })();
+        </script>
+      </li>
+
+      <script type="text/partytown">
+        (function () {
+          document.body.classList.add('completed');
+        })();
+      </script>
+    </ul>
+
+    <hr />
+    <p><a href="/tests/platform/base/">Reset</a></p>
+    <p><a href="/tests/">All Tests</a></p>
+  </body>
+</html>

@@ -39,7 +39,8 @@ export const registerWindow = (
         {
           $winId$,
           $parentWinId$,
-          $url$: doc.baseURI,
+          $url$: doc.location.href,
+          $baseURI$: doc.baseURI,
           $visibilityState$: doc.visibilityState,
         },
       ]);
@@ -64,7 +65,8 @@ export const registerWindow = (
             $winId$,
             type,
             state,
-            url: doc.baseURI,
+            url: doc.location.href,
+            $baseURI$: doc.baseURI,
             newUrl,
             oldUrl,
           },
