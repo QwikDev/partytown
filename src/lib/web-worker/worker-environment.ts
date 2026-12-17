@@ -5,7 +5,7 @@ import { type InitializeEnvironmentData, WorkerMessageType } from '../types';
 import { logWorker, normalizedWinId } from '../log';
 
 export const createEnvironment = (
-  { $winId$, $parentWinId$, $url$, $visibilityState$ }: InitializeEnvironmentData,
+  { $winId$, $parentWinId$, $url$, $baseURI$, $visibilityState$ }: InitializeEnvironmentData,
   isIframeWindow?: boolean,
   isDocumentImplementation?: boolean
 ) => {
@@ -20,6 +20,7 @@ export const createEnvironment = (
       isIframeWindow,
       isDocumentImplementation
     );
+    environments[$winId$].$baseURI$ = $baseURI$;
 
     if (debug) {
       const winType = $winId$ === $parentWinId$ ? 'top' : 'iframe';

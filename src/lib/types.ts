@@ -97,6 +97,7 @@ export interface LocationUpdateData {
   type: LocationUpdateType;
   state: object;
   url: string;
+  $baseURI$?: string;
   newUrl?: string;
   oldUrl?: string;
 }
@@ -181,6 +182,7 @@ export interface InitializeEnvironmentData {
   $winId$: WinId;
   $parentWinId$: WinId;
   $url$: string;
+  $baseURI$?: string;
   $visibilityState$?: string;
 }
 
@@ -193,6 +195,7 @@ export interface WebWorkerEnvironment {
   $head$: HTMLElement;
   $body$: HTMLElement;
   $location$: Location;
+  $baseURI$?: string;
   $visibilityState$?: string;
   $createNode$: (
     nodeName: string,

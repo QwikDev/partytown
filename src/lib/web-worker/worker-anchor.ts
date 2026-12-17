@@ -37,7 +37,7 @@ export const patchHTMLAnchorElement = (WorkerHTMLAnchorElement: any, env: WebWor
           if (isValidUrl(value)) {
             url = new URL(value);
           } else {
-            const baseHref = env.$location$.href;
+            const baseHref = env.$baseURI$ || env.$location$.href;
             url = resolveToUrl(env, baseHref, null);
             try {
               url.href = new URL(value + '', url.href);

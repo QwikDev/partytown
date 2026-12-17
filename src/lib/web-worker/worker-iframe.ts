@@ -61,6 +61,7 @@ export const patchHTMLIFrameElement = (WorkerHTMLIFrameElement: any, env: WebWor
           let env = getIframeEnv(this);
 
           env.$location$.href = src = resolveUrl(env, src, 'iframe');
+          env.$baseURI$ = undefined;
           env.$isLoading$ = 1;
           env.$isSameOrigin$ = webWorkerCtx.$origin$ === env.$location$.origin;
 

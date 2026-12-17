@@ -322,7 +322,7 @@ export const resolveToUrl = (
 ) => {
   baseLocation = resolveBaseLocation(env, baseLocation);
 
-  resolvedUrl = new URL(url || '', baseLocation as any);
+  resolvedUrl = new URL(url || '', env.$baseURI$ || (baseLocation as any));
   if (type && webWorkerCtx.$config$.resolveUrl) {
     configResolvedUrl = webWorkerCtx.$config$.resolveUrl!(resolvedUrl, baseLocation, type!);
     if (configResolvedUrl) {
@@ -337,7 +337,7 @@ export const resolveUrl = (env: WebWorkerEnvironment, url: string, type: Resolve
 
 export const resolveSendBeaconRequestParameters = (env: WebWorkerEnvironment, url: string) => {
   const baseLocation = resolveBaseLocation(env);
-  const resolvedUrl = new URL(url || '', baseLocation as any);
+  const resolvedUrl = new URL(url || '', env.$baseURI$ || (baseLocation as any));
   if (webWorkerCtx.$config$.resolveSendBeaconRequestParameters) {
     const configResolvedParams = webWorkerCtx.$config$.resolveSendBeaconRequestParameters!(
       resolvedUrl,
