@@ -26,3 +26,10 @@ test('preserves queued, live, strict and nested Arguments', async ({ page }) => 
     ])
   );
 });
+
+test('calls a function inside a main thread Arguments object', async ({ page }) => {
+  await page.route(/https?:\/\/(?!localhost(?::|\/))/, (route) => route.abort());
+  await page.goto('/tests/integrations/forward-arguments/');
+  await page.waitForSelector('.completed');
+  await expect(page.locator('#callback')).toHaveText('called from worker');
+});

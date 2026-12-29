@@ -7,7 +7,8 @@
       window.dataLayer = [];
       function gtag() { dataLayer.push(arguments); }
       gtag('consent', 'default', { analytics_storage: 'denied' });
-      partytown = { forward: ['dataLayer.push'] };
+      window.commands = (function () { return arguments; })('first', (name) => 'called ' + name);
+      partytown = { forward: ['dataLayer.push'], mainWindowAccessors: ['commands'] };
     </script>
     <script src="/~partytown/debug/partytown.js"></script>
     <script>
@@ -16,6 +17,7 @@
   </head>
   <body>
     <pre id="result"></pre>
+    <pre id="callback"></pre>
     <button id="update">Update consent</button>
     <script>
       document.getElementById('update').onclick = function () {
@@ -46,6 +48,7 @@
         items.forEach(record);
         return push(...items);
       };
+      document.getElementById('callback').textContent = window.commands[1]('from worker');
       document.body.classList.add('completed');
     </script>
   </body>

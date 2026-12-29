@@ -170,8 +170,8 @@ export const deserializeFromMain = (
     }
 
     if (serializedType === SerializedType.Arguments) {
-      const args = (serializedValue as (SerializedTransfer | undefined)[]).map((v) =>
-        deserializeFromMain(winId, instanceId, applyPath, v)
+      const args = (serializedValue as (SerializedTransfer | undefined)[]).map((v, i) =>
+        deserializeFromMain(winId, instanceId, [...applyPath, String(i)], v)
       );
       return function (..._args: any[]) {
         return arguments;
