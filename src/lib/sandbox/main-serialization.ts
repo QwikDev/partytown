@@ -59,6 +59,18 @@ export const serializeForWorker = (
         return [SerializedType.Object, {}];
       } else if (cstrName === 'Window') {
         return [SerializedType.Instance, [$winId$, $winId$]];
+      } else if (
+        cstrName === 'Object' &&
+        Object.prototype.toString.call(value) === '[object Arguments]'
+      ) {
+        if (added.has(value)) {
+          return [SerializedType.Arguments, []];
+        }
+        added.add(value);
+        return [
+          SerializedType.Arguments,
+          Array.from(value).map((v) => serializeForWorker($winId$, v, added)),
+        ];
       } else if (cstrName === 'HTMLCollection' || cstrName === 'NodeList') {
         return [
           SerializedType.NodeList,
