@@ -299,9 +299,15 @@ export const enum SerializedType {
   CSSRuleList,
   CSSStyleDeclaration,
   Error,
+  Arguments,
 }
 
 export type SerializedArrayTransfer = [SerializedType.Array, (SerializedTransfer | undefined)[]];
+
+export type SerializedArgumentsTransfer = [
+  SerializedType.Arguments,
+  (SerializedTransfer | undefined)[],
+];
 
 export type SerializedArrayBufferTransfer = [SerializedType.ArrayBuffer, any];
 
@@ -355,6 +361,7 @@ export interface SerializedRefTransferData {
 
 export type SerializedTransfer =
   | SerializedArrayTransfer
+  | SerializedArgumentsTransfer
   | SerializedArrayBufferTransfer
   | SerializedArrayBufferViewTransfer
   | SerializedAttrTransfer

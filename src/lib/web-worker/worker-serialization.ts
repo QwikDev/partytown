@@ -169,6 +169,15 @@ export const deserializeFromMain = (
       return new Attr(serializedValue);
     }
 
+    if (serializedType === SerializedType.Arguments) {
+      const args = (serializedValue as (SerializedTransfer | undefined)[]).map((v) =>
+        deserializeFromMain(winId, instanceId, applyPath, v)
+      );
+      return function (..._args: any[]) {
+        return arguments;
+      }.apply(null, args);
+    }
+
     if (serializedType === SerializedType.Array) {
       return (serializedValue as SerializedTransfer[]).map((v) =>
         deserializeFromMain(winId, instanceId, applyPath, v)

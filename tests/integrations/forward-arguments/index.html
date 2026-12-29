@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Forward Arguments</title>
+    <script>
+      window.dataLayer = [];
+      function gtag() { dataLayer.push(arguments); }
+      gtag('consent', 'default', { analytics_storage: 'denied' });
+      partytown = { forward: ['dataLayer.push'] };
+    </script>
+    <script src="/~partytown/debug/partytown.js"></script>
+    <script>
+      gtag('event', 'queued', { value: 12 });
+    </script>
+  </head>
+  <body>
+    <pre id="result"></pre>
+    <button id="update">Update consent</button>
+    <script>
+      document.getElementById('update').onclick = function () {
+        'use strict';
+        (function () { 'use strict'; dataLayer.push(arguments); })(
+          'consent', 'update', { analytics_storage: 'granted' }
+        );
+        dataLayer.push({ event: 'plain-object-control' });
+        dataLayer.push({ nested: [(function () { return arguments; })('nested')] });
+      };
+    </script>
+    <script type="text/partytown">
+      window.dataLayer = window.dataLayer || [];
+      const entries = [];
+      const describe = (entry) => ({
+        tag: Object.prototype.toString.call(entry),
+        length: entry.length,
+        values: Array.from(entry),
+      });
+      const record = (entry) => {
+        entries.push(entry.nested ? describe(entry.nested[0]) :
+          entry.event ? { event: entry.event } : describe(entry));
+        document.getElementById('result').textContent = JSON.stringify(entries);
+      };
+      dataLayer.forEach(record);
+      const push = dataLayer.push.bind(dataLayer);
+      dataLayer.push = function (...items) {
+        items.forEach(record);
+        return push(...items);
+      };
+      document.body.classList.add('completed');
+    </script>
+  </body>
+</html>
