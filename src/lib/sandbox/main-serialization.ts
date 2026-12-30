@@ -77,7 +77,11 @@ export const serializeForWorker = (
           Array.from(value).map((v) => serializeForWorker($winId$, v, added)![1]) as any,
         ];
       } else if (cstrName.endsWith('Event')) {
-        return [SerializedType.Event, serializeObjectForWorker($winId$, value, added)];
+        const serializedEvent = serializeObjectForWorker($winId$, value, added);
+        if (serializedEvent.path === undefined && typeof value.composedPath === 'function') {
+          serializedEvent.path = serializeForWorker($winId$, value.composedPath(), added);
+        }
+        return [SerializedType.Event, serializedEvent];
       } else if (cstrName === 'CSSRuleList') {
         return [SerializedType.CSSRuleList, Array.from(value).map(serializeCssRuleForWorker)];
       } else if (startsWith(cstrName, 'CSS') && cstrName.endsWith('Rule')) {

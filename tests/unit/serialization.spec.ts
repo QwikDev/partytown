@@ -15,4 +15,15 @@ test('serializes underscore-prefixed members, excludes partytown internals', ({ 
   assert.is(obj._pttab, undefined);
 });
 
+test('serializes event composedPath as path', ({ win }) => {
+  (globalThis as any).window = win;
+  const event = new win.Event('click');
+  (event as any).composedPath = () => [];
+  const serialized = serializeForWorker('w', event)!;
+  assert.is(serialized[0], SerializedType.Event);
+  const obj = serialized[1] as any;
+  assert.is(obj.path[0], SerializedType.Array);
+  assert.equal(obj.path[1], []);
+});
+
 test.run();

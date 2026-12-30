@@ -248,6 +248,29 @@
         </script>
       </li>
 
+      <li>
+        <strong>composedPath()</strong>
+        <code id="testComposedPath"></code>
+        <button id="btnComposedPath">Click</button>
+        <script type="text/partytown">
+          (function () {
+            const elm = document.getElementById('testComposedPath');
+
+            const btn = document.getElementById('btnComposedPath');
+
+            btn.addEventListener('click', (ev) => {
+              const path = ev.composedPath();
+              elm.textContent = [
+                path[0] === ev.target,
+                path.includes(btn.parentNode),
+                path.includes(elm),
+                path[path.length - 1] === window,
+              ].join(' ');
+            });
+          })();
+        </script>
+      </li>
+
       <script type="text/partytown">
         (function () {
           document.body.classList.add('completed');
