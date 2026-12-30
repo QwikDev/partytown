@@ -41,4 +41,10 @@ test('node', async ({ page }) => {
 
   const testCachedParentNode = page.locator('#testCachedParentNode');
   await expect(testCachedParentNode).toHaveText('cached-parent-node');
+
+  const testSameDocumentNodes = page.locator('#testSameDocumentNodes');
+  await expect(testSameDocumentNodes).toHaveText('body head html document');
+
+  const testWalkUp = page.locator('#testWalkUp');
+  await expect(testWalkUp).toHaveText('CODE LI UL');
 });
