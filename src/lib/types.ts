@@ -300,6 +300,7 @@ export const enum SerializedType {
   CSSStyleDeclaration,
   Error,
   Arguments,
+  Date,
 }
 
 export type SerializedArrayTransfer = [SerializedType.Array, (SerializedTransfer | undefined)[]];
@@ -323,6 +324,8 @@ export type SerializedCSSStyleDeclarationTransfer = [
   SerializedType.CSSStyleDeclaration,
   { [key: string]: SerializedTransfer | undefined },
 ];
+
+export type SerializedDateTransfer = [SerializedType.Date, number];
 
 export type SerializedErrorTransfer = [SerializedType.Error, Error];
 
@@ -368,6 +371,7 @@ export type SerializedTransfer =
   | SerializedCSSRuleTransfer
   | SerializedCSSRuleListTransfer
   | SerializedCSSStyleDeclarationTransfer
+  | SerializedDateTransfer
   | SerializedEventTransfer
   | SerializedFunctionTransfer
   | SerializedInstanceTransfer

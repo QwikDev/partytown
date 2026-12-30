@@ -87,6 +87,8 @@ export const serializeForWorker = (
           SerializedType.CSSStyleDeclaration,
           serializeObjectForWorker($winId$, value, added),
         ];
+      } else if (cstrName === 'Date') {
+        return [SerializedType.Date, (value as Date).getTime()];
       } else if (cstrName === 'Attr') {
         return [SerializedType.Attr, [(value as Attr).name, (value as Attr).value]];
       } else if (value.nodeType) {
@@ -217,6 +219,9 @@ export const deserializeFromWorker = (
       return constructEvent(deserializeObjectFromWorker(worker, serializedValue));
     } else if (serializedType === SerializedType.Object) {
       return deserializeObjectFromWorker(worker, serializedValue);
+    } else if (serializedType === SerializedType.Date) {
+      // an invalid date's NaN arrives as null through the sync messenger's JSON
+      return new Date(serializedValue ?? NaN);
     } else if (serializedType === SerializedType.ArrayBuffer) {
       return serializedValue;
     } else if (serializedType === SerializedType.ArrayBufferView) {
