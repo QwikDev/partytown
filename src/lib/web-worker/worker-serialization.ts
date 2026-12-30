@@ -69,6 +69,8 @@ export const serializeForMain = (
       } else if (trustedTypes.some((T) => value instanceof T)) {
         // https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API
         return [SerializedType.Primitive, value.toString()];
+      } else if (value instanceof Date) {
+        return [SerializedType.Date, value.getTime()];
       } else if (value instanceof ArrayBuffer) {
         return [SerializedType.ArrayBuffer, value];
       } else if (ArrayBuffer.isView(value)) {
@@ -182,6 +184,11 @@ export const deserializeFromMain = (
       return (serializedValue as SerializedTransfer[]).map((v) =>
         deserializeFromMain(winId, instanceId, applyPath, v)
       );
+    }
+
+    if (serializedType === SerializedType.Date) {
+      // an invalid date's NaN arrives as null through the sync messenger's JSON
+      return new Date(serializedValue ?? NaN);
     }
 
     if (serializedType === SerializedType.Error) {
