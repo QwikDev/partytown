@@ -322,6 +322,12 @@
             for (const attr of elm.attributes) {
               values.push(attr.value);
             }
+            // the map is live: removing data-a while iterating must not yield null
+            for (const attr of elm.attributes) {
+              if (attr.name === 'data-a') {
+                elm.removeAttribute(attr.name);
+              }
+            }
             elm.textContent = names.join(',') + ' ' + values.join(',');
           })();
         </script>

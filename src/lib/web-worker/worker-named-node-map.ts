@@ -43,9 +43,11 @@ function method(this: WorkerInstance, applyPath: ApplyPath, ...args: any[]) {
 }
 
 function* iterator(this: WorkerInstance) {
-  const length = getter(this, ['length']);
-  for (let i = 0; i < length; i++) {
-    yield callMethod(this, ['item'], [i], CallType.Blocking);
+  // read live, attributes can be removed while iterating
+  let i = 0;
+  let attr: any;
+  while ((attr = callMethod(this, ['item'], [i++], CallType.Blocking))) {
+    yield attr;
   }
 }
 
