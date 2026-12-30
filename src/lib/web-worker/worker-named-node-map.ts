@@ -42,6 +42,15 @@ function method(this: WorkerInstance, applyPath: ApplyPath, ...args: any[]) {
   return callMethod(this, applyPath, args, CallType.Blocking);
 }
 
+function* iterator(this: WorkerInstance) {
+  // read live, attributes can be removed while iterating
+  let i = 0;
+  let attr: any;
+  while ((attr = callMethod(this, ['item'], [i++], CallType.Blocking))) {
+    yield attr;
+  }
+}
+
 const NAMED_NODE_MAP_HANDLERS: Record<
   string | symbol,
   ((this: WorkerInstance, applyPath: ApplyPath, ...args: any[]) => void) | undefined
@@ -53,4 +62,5 @@ const NAMED_NODE_MAP_HANDLERS: Record<
   removeNamedItemNS: method,
   setNamedItem: method,
   setNamedItemNS: method,
+  [Symbol.iterator]: iterator,
 };
