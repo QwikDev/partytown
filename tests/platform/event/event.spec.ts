@@ -61,6 +61,9 @@ const testPage = async (page: Page) => {
   const testPreventDefault = page.locator('#testPreventDefault');
   await expect(testPreventDefault).toHaveText('preventDefault-noop');
 
+  await page.locator('#btnComposedPath').click();
+  await expect(page.locator('#testComposedPath')).toHaveText('true true false true');
+
   await page.locator('body').dblclick();
 
   const testWinAddEventListenerNoContext = page.locator('#testWinAddEventListenerNoContext');

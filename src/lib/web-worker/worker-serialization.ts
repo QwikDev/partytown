@@ -251,6 +251,9 @@ export const deserializeFromMain = (
       }
       return new Proxy(new Event(obj.type, obj), {
         get: (target: any, propName) => {
+          if (propName === 'composedPath') {
+            return () => (obj.path || []).slice();
+          }
           if (propName in obj) {
             return obj[propName];
           } else if (typeof target[String(propName)] === 'function') {
