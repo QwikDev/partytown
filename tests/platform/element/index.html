@@ -312,6 +312,22 @@
       </li>
 
       <li>
+        <strong>NamedNodeMap iterator</strong>
+        <code id="testNamedNodeMapIterator" data-a="1"></code>
+        <script type="text/partytown">
+          (function () {
+            const elm = document.getElementById('testNamedNodeMapIterator');
+            const names = Array.from(elm.attributes).map((attr) => attr.name);
+            const values = [];
+            for (const attr of elm.attributes) {
+              values.push(attr.value);
+            }
+            elm.textContent = names.join(',') + ' ' + values.join(',');
+          })();
+        </script>
+      </li>
+
+      <li>
         <strong>paragraph constructor.name</strong>
         <div><p style="margin: 0; padding: 0" id="testParagraphConstructor"></p></div>
         <script type="text/partytown">

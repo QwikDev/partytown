@@ -42,6 +42,13 @@ function method(this: WorkerInstance, applyPath: ApplyPath, ...args: any[]) {
   return callMethod(this, applyPath, args, CallType.Blocking);
 }
 
+function* iterator(this: WorkerInstance) {
+  const length = getter(this, ['length']);
+  for (let i = 0; i < length; i++) {
+    yield callMethod(this, ['item'], [i], CallType.Blocking);
+  }
+}
+
 const NAMED_NODE_MAP_HANDLERS: Record<
   string | symbol,
   ((this: WorkerInstance, applyPath: ApplyPath, ...args: any[]) => void) | undefined
@@ -53,4 +60,5 @@ const NAMED_NODE_MAP_HANDLERS: Record<
   removeNamedItemNS: method,
   setNamedItem: method,
   setNamedItemNS: method,
+  [Symbol.iterator]: iterator,
 };

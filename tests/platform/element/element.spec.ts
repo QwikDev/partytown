@@ -67,6 +67,9 @@ test('element', async ({ page }) => {
   const testNamedNodeMap = page.locator('#testNamedNodeMap');
   await expect(testNamedNodeMap).toHaveText('[2,"OK","OK","OK",null]');
 
+  const testNamedNodeMapIterator = page.locator('#testNamedNodeMapIterator');
+  await expect(testNamedNodeMapIterator).toHaveText('id,data-a testNamedNodeMapIterator,1');
+
   const testParagraphConstructor = page.locator('#testParagraphConstructor');
   await expect(testParagraphConstructor).toHaveText('HTMLParagraphElement HTMLParagraphElement');
 
