@@ -463,6 +463,24 @@
         </script>
       </li>
 
+      <li>
+        <strong>element reached through another element</strong>
+        <code id="testElementOwnState"></code>
+        <script type="text/partytown">
+          (function () {
+            const outer = document.createElement('div');
+            outer.id = 'outer';
+            outer.innerHTML = '<i id="inner"></i>';
+            const inner = outer.querySelector('i');
+            const ids = [inner.id];
+            inner.id = 'changed';
+            ids.push(outer.id, outer.firstChild.id);
+            const elm = document.getElementById('testElementOwnState');
+            elm.textContent = ids.join(' ');
+          })();
+        </script>
+      </li>
+
       <script type="text/partytown">
         (function () {
           document.body.classList.add('completed');

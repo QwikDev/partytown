@@ -74,7 +74,8 @@ const innerHTMLDescriptor: PropertyDescriptor & ThisType<WorkerNode> = {
     return getter(this, ['innerHTML']) || '';
   },
   set(scriptContent: string) {
-    setInstanceStateValue(this, StateProp.innerHTML, scriptContent);
+    // can also be a TrustedScript, the worker runs and clones it as a string
+    setInstanceStateValue(this, StateProp.innerHTML, scriptContent && String(scriptContent));
   },
 };
 

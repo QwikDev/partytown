@@ -8,7 +8,11 @@ import type {
 } from '../types';
 import { getOrCreateNodeInstance } from './worker-constructors';
 
-export const createCustomElementRegistry = (win: any, nodeCstrs: WorkerNodeConstructors) => {
+export const createCustomElementRegistry = (
+  win: any,
+  nodeCstrs: WorkerNodeConstructors,
+  customElementTags: Map<any, string>
+) => {
   const customElements = 'customElements';
   const registry = new Map<string, any>();
 
@@ -18,6 +22,8 @@ export const createCustomElementRegistry = (win: any, nodeCstrs: WorkerNodeConst
       nodeCstrs[tagName.toUpperCase()] = Cstr;
       const ceData: CustomElementData = [Cstr.name, Cstr.observedAttributes];
       callMethod(win, [customElements, 'define'], [tagName, ceData, opts]);
+      // only once the page accepted the definition, it throws otherwise
+      customElementTags.set(Cstr, tagName.toUpperCase());
     },
 
     get: (tagName: string) =>
