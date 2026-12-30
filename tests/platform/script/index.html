@@ -434,6 +434,12 @@
             clone.id = 'clone';
             clone.dataset.a = '2';
             document.head.appendChild(clone);
+
+            // script text that isn't a plain string, e.g. a TrustedScript
+            const script2 = document.createElement('script');
+            script2.innerHTML = { toString: () => 'window.cloneRuns++' };
+            document.head.appendChild(script2.cloneNode(true));
+
             const elm = document.getElementById('testCloneNodeState');
             elm.textContent = [script.id, script.dataset.a, clone.id, window.cloneRuns].join(' ');
             elm.className = 'testCloneNodeState';

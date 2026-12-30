@@ -20,9 +20,10 @@ export const createCustomElementRegistry = (
     define(tagName: string, Cstr: any, opts: any) {
       registry.set(tagName, Cstr);
       nodeCstrs[tagName.toUpperCase()] = Cstr;
-      customElementTags.set(Cstr, tagName.toUpperCase());
       const ceData: CustomElementData = [Cstr.name, Cstr.observedAttributes];
       callMethod(win, [customElements, 'define'], [tagName, ceData, opts]);
+      // only once the page accepted the definition, it throws otherwise
+      customElementTags.set(Cstr, tagName.toUpperCase());
     },
 
     get: (tagName: string) =>

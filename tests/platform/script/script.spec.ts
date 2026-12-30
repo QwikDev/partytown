@@ -96,5 +96,5 @@ test('script', async ({ page }) => {
 
   await page.waitForSelector('.testCloneNodeState');
   const testCloneNodeState = page.locator('#testCloneNodeState');
-  await expect(testCloneNodeState).toHaveText('original 1 clone 1');
+  await expect(testCloneNodeState).toHaveText('original 1 clone 2');
 });

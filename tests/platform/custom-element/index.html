@@ -283,6 +283,10 @@
               }
             }
             customElements.define('test-new', TestNew);
+            try {
+              // rejected by the page, the class keeps its first tag name
+              customElements.define('invalid name', TestNew);
+            } catch (e) {}
 
             // the arguments are the element's own
             const ce = new TestNew({ a: 1 }, 'b');
