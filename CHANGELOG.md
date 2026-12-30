@@ -1,5 +1,29 @@
 # @qwik.dev/partytown
 
+## 1.0.7
+
+### Patch Changes
+
+- 🐞🩹 provide `composedPath()` for events in the worker (by [@zuromu](https://github.com/zuromu) in [#829](https://github.com/QwikDev/partytown/pull/829))
+
+- 🐞🩹 `Date` values passed between the main thread and the web worker now arrive as dates instead of empty objects (by [@EZA2405](https://github.com/EZA2405) in [#828](https://github.com/QwikDev/partytown/pull/828))
+
+- 🐞🩹 answer `document.hidden` in the worker from the visibility state it already holds, removing a blocking main-thread round trip in `visibilitychange` handlers (e.g. gtag.js) (by [@gioboa](https://github.com/gioboa) in [#816](https://github.com/QwikDev/partytown/pull/816))
+
+- 🐞🩹 nodes sent from the main thread are the same objects as `document.body`, `document.head`, `document.documentElement` and `document` (by [@zuromu](https://github.com/zuromu) in [#831](https://github.com/QwikDev/partytown/pull/831))
+
+- 🐞🩹 an element first reached through another element no longer shares its worker-side state, e.g. `id` (by [@gioboa](https://github.com/gioboa) in [#830](https://github.com/QwikDev/partytown/pull/830))
+
+- 🐞🩹 `'webkit' in window` no longer reports `true` in the worker when `window.webkit` is undefined, which made gtag.js throw and drop GA4 page_view events (by [@gioboa](https://github.com/gioboa) in [#815](https://github.com/QwikDev/partytown/pull/815))
+
+- 🐞🩹 worker `location` now mirrors the main thread document URL instead of `document.baseURI`, so pages with a `<base>` element report the correct location (relative URLs still resolve against the base URL) (by [@gioboa](https://github.com/gioboa) in [#817](https://github.com/QwikDev/partytown/pull/817))
+
+- 🐞🩹 preserve Arguments objects forwarded from the main thread, including Google tag commands sent through dataLayer.push. (by [@bujnovskyf](https://github.com/bujnovskyf) in [#821](https://github.com/QwikDev/partytown/pull/821))
+
+- 🐞🩹 `element.attributes` can be iterated in the worker (`Array.from()`, spread, `for...of`) (by [@chiliec](https://github.com/chiliec) in [#827](https://github.com/QwikDev/partytown/pull/827))
+
+- 🐞🩹 `new MyElement()` for a custom element defined in the worker now creates the element on the page (by [@gioboa](https://github.com/gioboa) in [#830](https://github.com/QwikDev/partytown/pull/830))
+
 ## 1.0.6
 
 ### Patch Changes
