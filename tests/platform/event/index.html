@@ -259,6 +259,7 @@
             const btn = document.getElementById('btnComposedPath');
 
             btn.addEventListener('click', (ev) => {
+              ev.composedPath().reverse(); // every call returns a new array
               const path = ev.composedPath();
               elm.textContent = [
                 path[0] === ev.target,
