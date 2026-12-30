@@ -6,7 +6,7 @@ import {
   randomId,
   startsWith,
 } from '../utils';
-import { getInstance, getAndSetInstanceId, getPageFrame } from './main-instances';
+import { getInstance, getAndSetInstanceId, getNodeId, getPageFrame } from './main-instances';
 import { mainRefs } from './main-constants';
 import {
   type PartytownWebWorker,
@@ -98,7 +98,7 @@ export const serializeForWorker = (
       } else if (value.nodeType) {
         return [
           SerializedType.Instance,
-          [$winId$, getAndSetInstanceId(value)!, getNodeName(value), prevInstanceId],
+          [$winId$, getNodeId($winId$, value), getNodeName(value), prevInstanceId],
         ];
       } else {
         return [SerializedType.Object, serializeObjectForWorker($winId$, value, added, true, true)];

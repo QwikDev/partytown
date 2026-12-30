@@ -21,6 +21,22 @@ export const getAndSetInstanceId = (instance: any, instanceId?: InstanceId) => {
   }
 };
 
+// the worker makes these nodes for each window itself, so they're sent with the id they have there
+export const getNodeId = (winId: WinId, node: any, doc?: Document) => {
+  const docId =
+    (doc = winCtxs[winId]?.$window$?.document) &&
+    (node === doc
+      ? WinDocId.document
+      : node === doc.documentElement
+        ? WinDocId.documentElement
+        : node === doc.head
+          ? WinDocId.head
+          : node === doc.body
+            ? WinDocId.body
+            : '');
+  return docId ? winId + '.' + docId : getAndSetInstanceId(node)!;
+};
+
 export const getInstance = <T = any>(
   winId: WinId,
   instanceId: InstanceId,

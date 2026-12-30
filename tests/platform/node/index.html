@@ -238,6 +238,42 @@
         </script>
       </li>
 
+      <li>
+        <strong>same document nodes</strong>
+        <code id="testSameDocumentNodes"></code>
+        <script type="text/partytown">
+          (function () {
+            const elm = document.getElementById('testSameDocumentNodes');
+            const same = {
+              body: document.querySelector('body') === document.body,
+              head: document.querySelector('head') === document.head,
+              html: document.body.parentNode === document.documentElement,
+              document: document.documentElement.parentNode === document,
+            };
+            elm.textContent = Object.keys(same)
+              .filter((name) => same[name])
+              .join(' ');
+          })();
+        </script>
+      </li>
+
+      <li>
+        <strong>walk up to document.body</strong>
+        <code id="testWalkUp"></code>
+        <script type="text/partytown">
+          (function () {
+            const elm = document.getElementById('testWalkUp');
+            const names = [];
+            let node = elm;
+            while (node && node !== document.body) {
+              names.push(node.nodeName);
+              node = node.parentNode;
+            }
+            elm.textContent = names.join(' ');
+          })();
+        </script>
+      </li>
+
       <script type="text/partytown">
         (function () {
           document.body.className = 'completed';
