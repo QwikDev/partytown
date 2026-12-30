@@ -38,4 +38,8 @@ test('custom-element', async ({ page }) => {
   await page.waitForSelector('.testShadowRoot');
   const testShadowRoot = page.locator('#testShadowRoot');
   await expect(testShadowRoot).toHaveText('shadow #document-fragment');
+
+  await page.waitForSelector('.testNew');
+  const testNew = page.locator('#testNew');
+  await expect(testNew).toHaveText('test-new true shadow 1');
 });

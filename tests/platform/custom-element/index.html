@@ -269,6 +269,34 @@
           })();
         </script>
       </li>
+
+      <li>
+        <strong>new</strong>
+        <div id="testNew"></div>
+        <script type="text/partytown">
+          (function () {
+            const elm = document.getElementById('testNew');
+
+            class TestNew extends HTMLElement {
+              connectedCallback() {
+                elm.className = 'testNew';
+              }
+            }
+            customElements.define('test-new', TestNew);
+
+            // the arguments are the element's own
+            const ce = new TestNew({ a: 1 }, 'b');
+            ce.attachShadow({ mode: 'open' }).innerHTML = '<b>shadow</b>';
+            document.body.appendChild(ce);
+            elm.textContent = [
+              ce.localName,
+              ce === document.querySelector('test-new'),
+              ce.shadowRoot.querySelector('b').textContent,
+              document.querySelectorAll('test-new').length,
+            ].join(' ');
+          })();
+        </script>
+      </li>
     </ul>
 
     <hr />

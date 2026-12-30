@@ -93,4 +93,8 @@ test('script', async ({ page }) => {
   const srcAttr2 = await testSrcCloneNode.textContent();
   const srcUrl2 = new URL(srcAttr2!);
   expect(srcUrl2.pathname).toBe('/tests/platform/script/script-1.js');
+
+  await page.waitForSelector('.testCloneNodeState');
+  const testCloneNodeState = page.locator('#testCloneNodeState');
+  await expect(testCloneNodeState).toHaveText('original 1 clone 1');
 });

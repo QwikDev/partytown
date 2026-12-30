@@ -25,6 +25,7 @@ import {
   NamespaceKey,
   postMessages,
   webWorkerCtx,
+  webWorkerInstances,
   WinIdKey,
 } from './worker-constants';
 import { createCustomElementRegistry } from './worker-custom-elements';
@@ -89,6 +90,9 @@ export const createWindow = (
   let cstrNamespace: string | undefined;
   let cstrPrevInstance: WorkerNode | undefined;
 
+  // tag names of the classes registered with customElements.define()
+  const customElementTags = new Map<any, string>();
+
   // base class all Nodes/Elements/Global Constructors will extend
   const WorkerBase = class implements WorkerInstance {
     [WinIdKey]: WinId;
@@ -105,13 +109,38 @@ export const createWindow = (
       instanceData?: any,
       namespace?: string
     ) {
+      const customTag = !cstrInstanceId && customElementTags.get(new.target);
+      if (customTag) {
+        // `new MyElement()`: any arguments are the element's own
+        winId = applyPath = instanceData = namespace = undefined;
+        instanceId = randomId();
+        cstrNodeName = customTag;
+      }
       this[WinIdKey] = winId || $winId$;
       this[InstanceIdKey] = instanceId || cstrInstanceId || randomId();
       this[ApplyPathKey] = applyPath || [];
       this[InstanceDataKey] = instanceData || cstrNodeName;
       this[NamespaceKey] = namespace || cstrNamespace;
-      this[InstanceStateKey] = (cstrPrevInstance && cstrPrevInstance[InstanceStateKey]) || {};
-      cstrInstanceId = cstrNodeName = cstrNamespace = undefined;
+      this[InstanceStateKey] = {};
+      if (cstrPrevInstance) {
+        // a clone gets its own copy, without the listeners and objects bound to the original
+        Object.entries(cstrPrevInstance[InstanceStateKey]).map(
+          ([key, value]) => typeof value === 'string' && setInstanceStateValue(this, key, value)
+        );
+      }
+      cstrInstanceId = cstrNodeName = cstrNamespace = cstrPrevInstance = undefined;
+
+      if (customTag) {
+        // same as document.createElement(), the page has to create the element too
+        webWorkerInstances.set(instanceId!, this as any);
+        callMethod(
+          env.$document$ as any,
+          ['createElement'],
+          [customTag],
+          CallType.NonBlocking,
+          instanceId
+        );
+      }
     }
   };
 
@@ -206,7 +235,7 @@ export const createWindow = (
         createNamedNodeMapCstr(win, WorkerBase);
         createCSSStyleDeclarationCstr(win, WorkerBase, 'CSSStyleDeclaration');
         createPerformanceConstructor(win, WorkerBase, 'Performance');
-        createCustomElementRegistry(win, nodeCstrs);
+        createCustomElementRegistry(win, nodeCstrs, customElementTags);
 
         // define all of the global constructors that should live on window
         webWorkerCtx.$interfaces$.map(

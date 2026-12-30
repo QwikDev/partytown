@@ -421,6 +421,25 @@
           })();
         </script>
       </li>
+      <li>
+        <strong>script cloneNode, own state</strong>
+        <code id="testCloneNodeState"></code>
+        <script type="text/partytown">
+          (function () {
+            const script = document.createElement('script');
+            script.id = 'original';
+            script.dataset.a = '1';
+            script.innerHTML = 'window.cloneRuns = (window.cloneRuns || 0) + 1';
+            const clone = script.cloneNode(true);
+            clone.id = 'clone';
+            clone.dataset.a = '2';
+            document.head.appendChild(clone);
+            const elm = document.getElementById('testCloneNodeState');
+            elm.textContent = [script.id, script.dataset.a, clone.id, window.cloneRuns].join(' ');
+            elm.className = 'testCloneNodeState';
+          })();
+        </script>
+      </li>
     </ul>
 
     <hr />

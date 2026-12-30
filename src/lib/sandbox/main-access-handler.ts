@@ -4,10 +4,19 @@ import {
   type MainAccessRequest,
   type MainAccessResponse,
   type MainAccessTask,
+  NodeName,
   type PartytownWebWorker,
   type WinId,
 } from '../types';
-import { debug, getConstructorName, isPromise, len, noop, trustedType } from '../utils';
+import {
+  debug,
+  getConstructorName,
+  getNodeName,
+  isPromise,
+  len,
+  noop,
+  trustedType,
+} from '../utils';
 import { defineCustomElement } from './main-custom-element';
 import { deserializeFromWorker, serializeForWorker } from './main-serialization';
 import { getInstance, setInstanceId } from './main-instances';
@@ -122,7 +131,10 @@ const handleAccessRequest = async (
               undefined,
               undefined,
               undefined,
-              task.$instanceId$
+              // only a cloned script needs the state the worker keeps for the original, e.g. src
+              applyPath[0] === 'cloneNode' && getNodeName(instance) === NodeName.Script
+                ? task.$instanceId$
+                : undefined
             );
           }
         } else {
