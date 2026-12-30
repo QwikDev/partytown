@@ -38,4 +38,11 @@ test('an invalid Date stays invalid', ({ win }) => {
   assert.ok(Number.isNaN(deserializeFromWorker(null as any, toMain).getTime()));
 });
 
+test('an object that only has the Date constructor name stays an object', ({ win }) => {
+  (globalThis as any).window = win;
+  const value = { constructor: { name: 'Date' }, value: 1 };
+  const result = deserializeFromMain(null, null, [], send(serializeForWorker('w', value)));
+  assert.is(result.value, 1);
+});
+
 test.run();
