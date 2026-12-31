@@ -1,5 +1,5 @@
 import * as assert from 'uvu/assert';
-import { run, replaceThisInSource } from '../../src/lib/web-worker/worker-exec';
+import { getTopLevelFnNames, run, replaceThisInSource } from '../../src/lib/web-worker/worker-exec';
 import { suite } from './utils';
 const test = suite();
 
@@ -78,6 +78,102 @@ test('manually define global functions in try/catch', ({ env, win, config }) => 
   run(env, s1);
   run(env, s2);
   assert.is(win.result, true);
+});
+
+test('top-level functions are added to window', ({ env, win }) => {
+  run(env, `function abc() { return 'abc'; } async function xyz() {}`);
+  run(env, `window.result = [abc(), window.abc(), typeof window.xyz].join();`);
+  assert.is(win.result, 'abc,abc,function');
+});
+
+test('top-level functions are on window while their script runs', ({ env, win }) => {
+  run(env, `window.result = window.abc(); function abc() { return 'hoisted'; }`);
+  assert.is(win.result, 'hoisted');
+});
+
+test('the last script that declares a function wins', ({ env, win }) => {
+  run(env, `function abc() { return 1; } window.first = () => abc();`);
+  run(env, `function abc() { return 2; }`);
+  assert.is(win.abc(), 2);
+  assert.is(win.first(), 1);
+});
+
+test('nested functions and function expressions stay out of window', ({ env, win }) => {
+  run(
+    env,
+    `
+    (function () { function a() {} })();
+    const b = function b() {};
+    window.c = 1;
+    !function c() {}();
+    function outer() { function d() {} }
+  `
+  );
+  assert.is(win.a, undefined);
+  assert.is(win.b, undefined);
+  assert.is(win.c, 1);
+  assert.is(win.d, undefined);
+  assert.type(win.outer, 'function');
+});
+
+test('a function named like a window property replaces it', ({ env, win }) => {
+  let assigned = false;
+  Object.defineProperty(win, 'status', {
+    get: () => '',
+    set: () => (assigned = true),
+    configurable: true,
+  });
+  run(env, `function status() { return 'fn'; }`);
+  assert.is(win.status(), 'fn');
+  assert.is(assigned, false);
+});
+
+test('a function does not replace a class Partytown needs', ({ env, win }) => {
+  win.Node = 'Partytown class';
+  env.$reservedNames$ = new Set(['Node']);
+  run(env, `function Node() {} window.result = typeof Node;`);
+  assert.is(win.Node, 'Partytown class');
+  assert.is(win.result, 'function');
+});
+
+test('a name found by mistake does not break the script', ({ env, win }) => {
+  const script = `if (window.x) /'/.test(x); let z = ';function b(){}'; const b = 1; window.result = b;`;
+  assert.equal(getTopLevelFnNames(script), ['b']);
+  run(env, script);
+  assert.is(win.result, 1);
+});
+
+test('find top-level function names', () => {
+  const names = (code: string) => getTopLevelFnNames(code).join();
+
+  assert.is(names('function a(){}async function b(){}function*c(){}function a(){}'), 'a,b,c');
+  assert.is(names('call()\nfunction a(){}'), 'a');
+  assert.is(names('i++\nfunction $ä(){}'), '$ä');
+  assert.is(names('<!-- function a(){}\nfunction b(){}'), 'b');
+  assert.is(names('/* function a(){} */ // function b(){}\nfunction c(){}'), 'c');
+
+  // brackets and quotes in literals
+  assert.is(names(`x = '{\\'{'; y = "}"; function a(){}`), 'a');
+  assert.is(names('x = `{ ${ `}${ { y: 1 } }` } function b(){}`; function a(){}'), 'a');
+  assert.is(names('x = /[/{"]/; function a(){}'), 'a');
+  assert.is(names('x = y / z; function a(){} // /'), 'a');
+  assert.is(names('o.return / 2; function a(){} b / c'), 'a');
+
+  assert.is(names('x = of / 2; function a(){} b / c'), 'a');
+  assert.is(names('class A { #in = 1; b() { return this.#in / 2 } } function a(){} b / c'), 'a');
+  assert.is(names('x = 1./y; function a(){} b / c'), 'a');
+  assert.is(names('x = "{\\\r\n"; function a(){}'), 'a');
+
+  // not declarations
+  assert.is(names('x = async function a(){}; y = z => function b(){}'), '');
+  assert.is(names('call(function a(){}); void function b(){}(); functional'), '');
+  assert.is(names('try { function a(){} } catch (e) {}'), '');
+
+  // a regex literal that looks like a division: better none than a wrong one
+  assert.is(names('if (x) /{/.test(x); function a(){}'), '');
+  assert.is(names('if (x) /}/.test(x); function a(){}'), '');
+  assert.is(names('x = `${'), '');
+  assert.is(names('if (x) /this function in/.test(x); if (x) /a function 2/.test(x)'), '');
 });
 
 test('this is window', ({ env, win }) => {

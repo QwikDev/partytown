@@ -446,6 +446,55 @@
           })();
         </script>
       </li>
+      <li>
+        <strong>function shared between scripts</strong>
+        <code id="testSharedFunction"></code>
+        <script type="text/partytown">
+          function sharedFunction(data) {
+            const elm = document.getElementById('testSharedFunction');
+            elm.textContent = data.mph + ' ' + (window.sharedFunction === sharedFunction);
+            elm.className = 'testSharedFunction';
+          }
+        </script>
+        <script type="text/partytown" src="jsonp-d.js"></script>
+      </li>
+
+      <li>
+        <strong>function named like a global</strong>
+        <code id="testFunctionNames"></code>
+        <script>
+          function pageFunction() {
+            return 'main';
+          }
+        </script>
+        <script type="text/partytown">
+          function pageFunction() {
+            return 'worker';
+          }
+          function status() {
+            return 'status';
+          }
+          // these must not break later scripts
+          function Screen() {}
+          function CSSStyleDeclaration() {}
+          function document() {}
+          function top() {}
+        </script>
+        <script type="text/partytown">
+          (function () {
+            const elm = document.getElementById('testFunctionNames');
+            elm.style.color = 'green';
+            elm.textContent = [
+              pageFunction(),
+              status(),
+              screen.width > 0,
+              window.top === window,
+              elm.style.color,
+            ].join(' ');
+            elm.className = 'testFunctionNames';
+          })();
+        </script>
+      </li>
     </ul>
 
     <hr />

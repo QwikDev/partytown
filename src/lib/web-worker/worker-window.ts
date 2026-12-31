@@ -805,6 +805,13 @@ export const createWindow = (
 
   new WorkerWindow();
 
+  // DOM classes and other globals Partytown itself reads from the window, and the ones a browser
+  // doesn't let a function replace
+  env.$reservedNames$ = new Set([
+    ...commaSplit('window,document,location,top'),
+    ...Object.getOwnPropertyNames(env.$window$),
+  ]);
+
   return env;
 };
 

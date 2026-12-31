@@ -97,4 +97,16 @@ test('script', async ({ page }) => {
   await page.waitForSelector('.testCloneNodeState');
   const testCloneNodeState = page.locator('#testCloneNodeState');
   await expect(testCloneNodeState).toHaveText('original 1 clone 2');
+
+  await page.waitForSelector('.testSharedFunction');
+  const testSharedFunction = page.locator('#testSharedFunction');
+  await expect(testSharedFunction).toHaveText('88 true');
+
+  await page.waitForSelector('.testFunctionNames');
+  const testFunctionNames = page.locator('#testFunctionNames');
+  await expect(testFunctionNames).toHaveText('worker status true true green');
+  expect(await page.evaluate(() => [typeof window.status, (window as any).pageFunction()])).toEqual([
+    'string',
+    'main',
+  ]);
 });

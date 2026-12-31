@@ -210,6 +210,7 @@ export interface WebWorkerEnvironment {
   $isSameOrigin$?: boolean;
   $isTopWindow$?: boolean;
   $propagateHistoryChange$?: boolean;
+  $reservedNames$: Set<string>;
 }
 
 export interface MembersInterfaceTypeInfo {
@@ -489,11 +490,10 @@ export interface PartytownConfig {
    */
   mainElementProperties?: string[];
   /**
-   * Rarely, a script will add a named function to the global scope with the
-   * intent that other scripts can call the named function (like Adobe Launch).
-   * Due to how Partytown scopes each script, these named functions do not get
-   * added to `window`. The `globalFns` config can be used to manually ensure
-   * each function is added to the global scope. Consider this an escape hatch
+   * Functions declared at the top level of a script are added to `window`, same as in a browser.
+   * Due to how Partytown scopes each script, this doesn't happen for functions declared in a
+   * nested block, such as `try{...}` or `if(...){...}`. The `globalFns` config can be used to
+   * manually ensure each function is added to the global scope. Consider this an escape hatch
    * when a third-party script rudely pollutes `window` with functions.
    */
   globalFns?: string[];

@@ -139,6 +139,7 @@ function createWorkerWindownEnvironment(ctx: TestContext) {
     $visibilityState$: 'visible',
     $createNode$: () => null as any,
     $isSameOrigin$: true,
+    $reservedNames$: new Set(),
   };
 
   return environments[ctx.winId];
