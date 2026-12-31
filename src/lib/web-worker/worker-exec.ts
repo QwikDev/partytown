@@ -231,15 +231,16 @@ const isFnName = (name: string) => {
  * because of a regex literal it took for a division, nothing is returned.
  */
 export const getTopLevelFnNames = (scriptContent: string): string[] => {
-  const IDENTIFIER = '[\\w$\\x80-\\uffff]';
+  const IDENTIFIER = '(?:[\\w$]|(?!\\s)[\\x80-\\uffff])';
+  const COMMENT = '\\/\\*[^]*?\\*\\/|\\/\\/.*';
   const TOKEN = new RegExp(
     [
       // comments
-      '\\/\\*[^]*?\\*\\/|\\/\\/.*|<!--.*',
+      `${COMMENT}|<!--.*`,
       // string literals
       `'[^'\\\\\\n]*(?:\\\\(?:\\r\\n|[^])[^'\\\\\\n]*)*'|"[^"\\\\\\n]*(?:\\\\(?:\\r\\n|[^])[^"\\\\\\n]*)*"`,
       // 1: function keyword, 2: function name
-      `((?:async\\s+)?function(?!${IDENTIFIER})\\s*\\*?\\s*)(${IDENTIFIER}*)`,
+      `((?:async\\s+)?function(?!${IDENTIFIER})(?:\\s|\\*(?!\\/)|${COMMENT})*)(${IDENTIFIER}*)`,
       `\\d[\\w.]*|${IDENTIFIER}+|\\+\\+|--|\\S`,
     ].join('|'),
     'g'
@@ -250,13 +251,16 @@ export const getTopLevelFnNames = (scriptContent: string): string[] => {
     /^(?:return|typeof|instanceof|in|new|delete|void|throw|case|do|else|await|yield|extends)$/;
 
   const names = new Set<string>();
-  // open brackets, and '`' for an open template interpolation
+  // open brackets, 'if' for the parenthesis of a control statement, and '`' for an open template
+  // interpolation
   const nesting: string[] = [];
   let match: RegExpExecArray | null;
   let token: string;
   let previous = ';';
   // the previous token ends a value, so a slash divides and a function can't be an expression
   let isAfterValue = false;
+  // the previous token is a keyword such as `if`, whose parentheses don't end a value
+  let isAfterControl = false;
 
   const skip = (literal: RegExp) => {
     literal.lastIndex = match!.index + (literal === TEMPLATE_TEXT ? 1 : 0);
@@ -274,7 +278,13 @@ export const getTopLevelFnNames = (scriptContent: string): string[] => {
     }
 
     if (match[1]) {
-      if (!len(nesting) && (isAfterValue || previous === ';') && isFnName(match[2])) {
+      if (
+        !len(nesting) &&
+        (isAfterValue || /^[;)]$/.test(previous)) &&
+        // a name that goes on with an escape, e.g. `b\u0061r`, is left out
+        scriptContent[TOKEN.lastIndex] !== '\\' &&
+        isFnName(match[2])
+      ) {
         names.add(match[2]);
       }
       isAfterValue = false;
@@ -293,13 +303,15 @@ export const getTopLevelFnNames = (scriptContent: string): string[] => {
     } else if (token === '/' && !isAfterValue) {
       isAfterValue = !!skip(REGEX_LITERAL);
     } else {
+      let opening: string | undefined;
       if (/^[([{]$/.test(token)) {
-        nesting.push(token);
-      } else if (/^[)\]}]$/.test(token) && !nesting.pop()) {
+        nesting.push(isAfterControl ? 'if' : token);
+      } else if (/^[)\]}]$/.test(token) && !(opening = nesting.pop())) {
         return [];
       }
+      isAfterControl = /^(?:if|while|for|with)$/.test(token) && !/^[.#]$/.test(previous);
       isAfterValue =
-        /^(?:[)\]}'"]|\+\+|--)/.test(token) ||
+        (/^(?:[)\]}'"]|\+\+|--)/.test(token) && opening !== 'if') ||
         (/^[\w$\x80-\uffff]/.test(token) &&
           (/^[.#]$/.test(previous) || !OPERATOR_WORD.test(token)));
     }
@@ -309,10 +321,10 @@ export const getTopLevelFnNames = (scriptContent: string): string[] => {
 };
 
 // Like a browser, this defines the property: assigning one such as `status` would set it on the
-// main thread's window. A name found by mistake can be a `const` that isn't initialized yet, and
-// reading it throws
+// main thread's window. The script can have its own `Object`, so it's taken from a literal. A name
+// found by mistake can be a `const` that isn't initialized yet, and reading it throws
 const defineOnWindow = (fnName: string) =>
-  `try{typeof ${fnName}=='function'&&Object.defineProperty(this,'${fnName}',` +
+  `try{typeof ${fnName}=='function'&&({}).constructor.defineProperty(this,'${fnName}',` +
   `{value:${fnName},writable:true,enumerable:true,configurable:true})}catch(e){}`;
 
 export const run = (env: WebWorkerEnvironment, scriptContent: string, scriptUrl?: string) => {

@@ -137,10 +137,19 @@ test('a function does not replace a class Partytown needs', ({ env, win }) => {
 });
 
 test('a name found by mistake does not break the script', ({ env, win }) => {
-  const script = `if (window.x) /'/.test(x); let z = ';function b(){}'; const b = 1; window.result = b;`;
+  const script = `{} /'/.test(''); let z = ';function b(){}'; const b = 1; window.result = b;`;
   assert.equal(getTopLevelFnNames(script), ['b']);
   run(env, script);
   assert.is(win.result, 1);
+});
+
+test('a script can have its own Object', ({ env, win }) => {
+  run(env, `const Object = {}; function a() {}`);
+  assert.type(win.a, 'function');
+  run(env, `function Object() {} function b() {}`);
+  run(env, `function c() {}`);
+  assert.type(win.b, 'function');
+  assert.type(win.c, 'function');
 });
 
 test('find top-level function names', () => {
@@ -151,6 +160,9 @@ test('find top-level function names', () => {
   assert.is(names('i++\nfunction $ä(){}'), '$ä');
   assert.is(names('<!-- function a(){}\nfunction b(){}'), 'b');
   assert.is(names('/* function a(){} */ // function b(){}\nfunction c(){}'), 'c');
+  assert.is(names('function/* x */a(){} function // *\n * /**/ b(){}'), 'a,b');
+  assert.is(names('function a\u00a0(){} function\ufeffb(){}'), 'a,b');
+  assert.is(names('function a\\u0062(){} function \\u0062(){} function c(){}'), 'c');
 
   // brackets and quotes in literals
   assert.is(names(`x = '{\\'{'; y = "}"; function a(){}`), 'a');
@@ -163,6 +175,10 @@ test('find top-level function names', () => {
   assert.is(names('class A { #in = 1; b() { return this.#in / 2 } } function a(){} b / c'), 'a');
   assert.is(names('x = 1./y; function a(){} b / c'), 'a');
   assert.is(names('x = "{\\\r\n"; function a(){}'), 'a');
+  assert.is(names('if (f(x)) /;function b(){}/.test(x); function a(){}'), 'a');
+  assert.is(names('while (x) /{/.test(x); for (;;) /}/.test(x); function a(){}'), 'a');
+  assert.is(names('do { i++ } while (i < 3)\nfunction a(){}'), 'a');
+  assert.is(names('x = o.if(y) / 2; function a(){} b / c'), 'a');
 
   // not declarations
   assert.is(names('x = async function a(){}; y = z => function b(){}'), '');
@@ -170,10 +186,10 @@ test('find top-level function names', () => {
   assert.is(names('try { function a(){} } catch (e) {}'), '');
 
   // a regex literal that looks like a division: better none than a wrong one
-  assert.is(names('if (x) /{/.test(x); function a(){}'), '');
-  assert.is(names('if (x) /}/.test(x); function a(){}'), '');
+  assert.is(names('if (x) y; else {} /{/.test(x); function a(){}'), '');
+  assert.is(names('if (x) {} /}/.test(x); function a(){}'), '');
   assert.is(names('x = `${'), '');
-  assert.is(names('if (x) /this function in/.test(x); if (x) /a function 2/.test(x)'), '');
+  assert.is(names('{} /this function in/.test(x); {} /a function 2/.test(x)'), '');
 });
 
 test('this is window', ({ env, win }) => {
