@@ -215,14 +215,140 @@ export const replaceThisInSource = (scriptContent: string, newThis: string): str
   return out;
 };
 
+// text read as code by mistake can have a name that doesn't compile, e.g. 'the function in'
+const isFnName = (name: string) => {
+  try {
+    return !!name && !!new Function(trustedType('createScript', `function ${name}(){}`) as any);
+  } catch (e) {
+    return false;
+  }
+};
+
+/**
+ * Names of the functions a script declares at its top level, which a browser adds to `window`.
+ * Functions declared in a nested block, e.g. in `try{...}`, aren't included.
+ * Like `replaceThisInSource()` this isn't a full parser: when the brackets don't add up, e.g.
+ * because of a regex literal it took for a division, nothing is returned.
+ */
+export const getTopLevelFnNames = (scriptContent: string): string[] => {
+  const IDENTIFIER = '(?:[\\w$]|(?!\\s)[\\x80-\\uffff])';
+  const COMMENT = '\\/\\*[^]*?\\*\\/|\\/\\/.*';
+  // a line break after `async` ends the statement
+  const SAME_LINE_SPACE = '(?:[^\\S\\r\\n\\u2028\\u2029]|\\/\\*(?:[^*\\r\\n]|\\*(?!\\/))*\\*\\/)';
+  const TOKEN = new RegExp(
+    [
+      // comments
+      `${COMMENT}|<!--.*`,
+      // string literals
+      `'[^'\\\\\\n]*(?:\\\\(?:\\r\\n|[^])[^'\\\\\\n]*)*'|"[^"\\\\\\n]*(?:\\\\(?:\\r\\n|[^])[^"\\\\\\n]*)*"`,
+      // 1: function keyword, 2: function name
+      `((?:async${SAME_LINE_SPACE}+)?function(?!${IDENTIFIER})(?:\\s|\\*(?!\\/)|${COMMENT})*)(${IDENTIFIER}*)`,
+      `\\d[\\w.]*|${IDENTIFIER}+|\\+\\+|--|\\S`,
+    ].join('|'),
+    'g'
+  );
+  const REGEX_LITERAL = /\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\//y;
+  const TEMPLATE_TEXT = /[^`\\$]*(?:(?:\\[^]|\$(?!\{))[^`\\$]*)*(?:`|\$\{)/y;
+  const OPERATOR_WORD =
+    /^(?:return|typeof|instanceof|in|new|delete|void|throw|case|do|else|await|yield|extends)$/;
+  const CONTROL_WORD = /^(?:if|while|for|with)$/;
+
+  const names = new Set<string>();
+  // open brackets, the keyword for the parenthesis of a control statement, and '`' for an open
+  // template interpolation
+  const nesting: string[] = [];
+  let match: RegExpExecArray | null;
+  let token: string;
+  let previous = ';';
+  // the previous token ends a value, so a slash divides and a function can't be an expression
+  let isAfterValue = false;
+  // the previous token is a keyword such as `if`, whose parentheses don't end a value
+  let isAfterControl = false;
+  // the previous token can end a `do...while`. A function can't be the body of a `while`, but it
+  // can be the body of an `if`, and isn't declared at the top level then
+  let isAfterWhile = false;
+
+  const skip = (literal: RegExp) => {
+    literal.lastIndex = match!.index + (literal === TEMPLATE_TEXT ? 1 : 0);
+    const text = literal.exec(scriptContent);
+    if (text) {
+      TOKEN.lastIndex = literal.lastIndex;
+    }
+    return text && text[0];
+  };
+
+  while ((match = TOKEN.exec(scriptContent))) {
+    token = match[0];
+    if (/^(?:\/[/*]|<!--)/.test(token)) {
+      continue;
+    }
+
+    if (match[1]) {
+      if (
+        !len(nesting) &&
+        (isAfterValue || isAfterWhile || previous === ';') &&
+        // a name that goes on with an escape, e.g. `b\u0061r`, is left out
+        scriptContent[TOKEN.lastIndex] !== '\\' &&
+        isFnName(match[2])
+      ) {
+        names.add(match[2]);
+      }
+      isAfterValue = false;
+    } else if (token === '`' || (token === '}' && nesting[len(nesting) - 1] === '`')) {
+      if (token === '}') {
+        nesting.pop();
+      }
+      const text = skip(TEMPLATE_TEXT);
+      if (!text) {
+        return [];
+      }
+      isAfterValue = text.slice(-1) === '`';
+      if (!isAfterValue) {
+        nesting.push('`');
+      }
+    } else if (token === '/' && !isAfterValue) {
+      isAfterValue = !!skip(REGEX_LITERAL);
+    } else {
+      let opening: string | undefined;
+      if (/^[([{]$/.test(token)) {
+        nesting.push(isAfterControl ? previous : token);
+      } else if (/^[)\]}]$/.test(token) && !(opening = nesting.pop())) {
+        return [];
+      }
+      isAfterWhile = opening === 'while';
+      isAfterControl = CONTROL_WORD.test(token) && !/^[.#]$/.test(previous);
+      isAfterValue =
+        (/^(?:[)\]}'"]|\+\+|--)/.test(token) && !CONTROL_WORD.test(opening!)) ||
+        (/^[\w$\x80-\uffff]/.test(token) &&
+          (/^[.#]$/.test(previous) || !OPERATOR_WORD.test(token)));
+    }
+    previous = token;
+  }
+  return len(nesting) ? [] : Array.from(names);
+};
+
+// Like a browser, this defines the property: assigning one such as `status` would set it on the
+// main thread's window. The script can have its own `Object`, so it's taken from a literal. A name
+// found by mistake can be a `const` that isn't initialized yet, and reading it throws
+const defineOnWindow = (fnName: string) =>
+  `try{typeof ${fnName}=='function'&&({}).constructor.defineProperty(this,'${fnName}',` +
+  `{value:${fnName},writable:true,enumerable:true,configurable:true})}catch(e){}`;
+
 export const run = (env: WebWorkerEnvironment, scriptContent: string, scriptUrl?: string) => {
   env.$runWindowLoadEvent$ = 1;
 
   // First we want to replace all `this` symbols
   let sourceWithReplacedThis = replaceThisInSource(scriptContent, '(thi$(this)?window:this)');
 
+  // Function declarations are hoisted, so they can be added to `window` before the script runs.
+  // It has to be done inside of `with`, where a function is the script's own declaration
+  const defineFns = getTopLevelFnNames(scriptContent)
+    .filter((fnName) => !env.$reservedNames$.has(fnName))
+    .map(defineOnWindow)
+    .join(';');
+
   scriptContent =
-    `with(this){${sourceWithReplacedThis.replace(
+    `with(this){${defineFns};${sourceWithReplacedThis.replace(
       /\/\/# so/g,
       '//Xso'
     )}\n;function thi$(t){return t===this}};${(webWorkerCtx.$config$.globalFns || [])
