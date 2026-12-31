@@ -1,5 +1,11 @@
 # @qwik.dev/partytown
 
+## 1.0.8
+
+### Patch Changes
+
+- 🐞🩹 functions declared at the top level of a script are added to `window`, so other scripts can call them without `globalFns`. (by [@mansur-akhmadi](https://github.com/mansur-akhmadi) in [#832](https://github.com/QwikDev/partytown/pull/832))
+
 ## 1.0.7
 
 ### Patch Changes
