@@ -184,6 +184,13 @@ test('find top-level function names', () => {
   assert.is(names('x = async function a(){}; y = z => function b(){}'), '');
   assert.is(names('call(function a(){}); void function b(){}(); functional'), '');
   assert.is(names('try { function a(){} } catch (e) {}'), '');
+  assert.is(names('if (x) function a(){} else function b(){}'), '');
+  assert.is(names('x = async/* y */function a(){}; y = async /* * */ function b(){}'), '');
+
+  // a line break after `async` ends the statement
+  assert.is(names('x = async\nfunction a(){}'), 'a');
+  assert.is(names('x = async/*\n*/function a(){}'), 'a');
+  assert.is(names('async /* x */ function a(){} do x(); while (y) async function b(){}'), 'a,b');
 
   // a regex literal that looks like a division: better none than a wrong one
   assert.is(names('if (x) y; else {} /{/.test(x); function a(){}'), '');

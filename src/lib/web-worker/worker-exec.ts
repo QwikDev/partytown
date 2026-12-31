@@ -233,6 +233,8 @@ const isFnName = (name: string) => {
 export const getTopLevelFnNames = (scriptContent: string): string[] => {
   const IDENTIFIER = '(?:[\\w$]|(?!\\s)[\\x80-\\uffff])';
   const COMMENT = '\\/\\*[^]*?\\*\\/|\\/\\/.*';
+  // a line break after `async` ends the statement
+  const SAME_LINE_SPACE = '(?:[^\\S\\r\\n\\u2028\\u2029]|\\/\\*(?:[^*\\r\\n]|\\*(?!\\/))*\\*\\/)';
   const TOKEN = new RegExp(
     [
       // comments
@@ -240,7 +242,7 @@ export const getTopLevelFnNames = (scriptContent: string): string[] => {
       // string literals
       `'[^'\\\\\\n]*(?:\\\\(?:\\r\\n|[^])[^'\\\\\\n]*)*'|"[^"\\\\\\n]*(?:\\\\(?:\\r\\n|[^])[^"\\\\\\n]*)*"`,
       // 1: function keyword, 2: function name
-      `((?:async\\s+)?function(?!${IDENTIFIER})(?:\\s|\\*(?!\\/)|${COMMENT})*)(${IDENTIFIER}*)`,
+      `((?:async${SAME_LINE_SPACE}+)?function(?!${IDENTIFIER})(?:\\s|\\*(?!\\/)|${COMMENT})*)(${IDENTIFIER}*)`,
       `\\d[\\w.]*|${IDENTIFIER}+|\\+\\+|--|\\S`,
     ].join('|'),
     'g'
@@ -249,10 +251,11 @@ export const getTopLevelFnNames = (scriptContent: string): string[] => {
   const TEMPLATE_TEXT = /[^`\\$]*(?:(?:\\[^]|\$(?!\{))[^`\\$]*)*(?:`|\$\{)/y;
   const OPERATOR_WORD =
     /^(?:return|typeof|instanceof|in|new|delete|void|throw|case|do|else|await|yield|extends)$/;
+  const CONTROL_WORD = /^(?:if|while|for|with)$/;
 
   const names = new Set<string>();
-  // open brackets, 'if' for the parenthesis of a control statement, and '`' for an open template
-  // interpolation
+  // open brackets, the keyword for the parenthesis of a control statement, and '`' for an open
+  // template interpolation
   const nesting: string[] = [];
   let match: RegExpExecArray | null;
   let token: string;
@@ -261,6 +264,9 @@ export const getTopLevelFnNames = (scriptContent: string): string[] => {
   let isAfterValue = false;
   // the previous token is a keyword such as `if`, whose parentheses don't end a value
   let isAfterControl = false;
+  // the previous token can end a `do...while`. A function can't be the body of a `while`, but it
+  // can be the body of an `if`, and isn't declared at the top level then
+  let isAfterWhile = false;
 
   const skip = (literal: RegExp) => {
     literal.lastIndex = match!.index + (literal === TEMPLATE_TEXT ? 1 : 0);
@@ -280,7 +286,7 @@ export const getTopLevelFnNames = (scriptContent: string): string[] => {
     if (match[1]) {
       if (
         !len(nesting) &&
-        (isAfterValue || /^[;)]$/.test(previous)) &&
+        (isAfterValue || isAfterWhile || previous === ';') &&
         // a name that goes on with an escape, e.g. `b\u0061r`, is left out
         scriptContent[TOKEN.lastIndex] !== '\\' &&
         isFnName(match[2])
@@ -305,13 +311,14 @@ export const getTopLevelFnNames = (scriptContent: string): string[] => {
     } else {
       let opening: string | undefined;
       if (/^[([{]$/.test(token)) {
-        nesting.push(isAfterControl ? 'if' : token);
+        nesting.push(isAfterControl ? previous : token);
       } else if (/^[)\]}]$/.test(token) && !(opening = nesting.pop())) {
         return [];
       }
-      isAfterControl = /^(?:if|while|for|with)$/.test(token) && !/^[.#]$/.test(previous);
+      isAfterWhile = opening === 'while';
+      isAfterControl = CONTROL_WORD.test(token) && !/^[.#]$/.test(previous);
       isAfterValue =
-        (/^(?:[)\]}'"]|\+\+|--)/.test(token) && opening !== 'if') ||
+        (/^(?:[)\]}'"]|\+\+|--)/.test(token) && !CONTROL_WORD.test(opening!)) ||
         (/^[\w$\x80-\uffff]/.test(token) &&
           (/^[.#]$/.test(previous) || !OPERATOR_WORD.test(token)));
     }
